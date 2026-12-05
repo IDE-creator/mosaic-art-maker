@@ -183,8 +183,64 @@
     }
   });
 
+  
   // iPhone向け画像保存
-  download.addEventListener("click", (event) => {
+  download.addEventListener("click", async (event) => {
+    event.preventDefault();
+
+    if (!download.href || download.hidden) {
+      status.textContent =
+        "先にモザイクアートを作成してください。";
+      return;
+    }
+
+    try {
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob((result) => {
+          if (result) resolve(result);
+          else reject(new Error("画像を作成できませんでした。"));
+        }, "image/png");
+      });
+
+      const file = new File(
+        [blob],
+        "mosaic-art.png",
+        { type: "image/png" }
+      );
+
+      if (
+        navigator.canShare &&
+        navigator.canShare({ files: [file] }) &&
+        navigator.share
+      ) {
+        await navigator.share({
+          files: [file],
+          title: "モザイクアート"
+        });
+
+        status.textContent =
+          "共有メニューから写真に保存してください。";
+      } else {
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, "_blank");
+
+        if (!win) {
+          status.textContent =
+            "画像を開けませんでした。Safariの設定を確認してください。";
+        } else {
+          status.textContent =
+            "画像を開きました。長押しして写真に保存してください。";
+        }
+      }
+    } catch (e) {
+      if (e.name === "AbortError") {
+        status.textContent = "保存をキャンセルしました。";
+      } else {
+        status.textContent =
+          "保存エラー：" + e.message;
+      }
+    }
+  });
     event.preventDefault();
 
     if (!download.href || download.hidden) {
