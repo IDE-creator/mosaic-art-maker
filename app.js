@@ -6,12 +6,16 @@
   const qualityInput = document.getElementById("quality");
   const createBtn = document.getElementById("createBtn");
   const clearBtn = document.getElementById("clearBtn");
+  const saveBtn = document.getElementById("saveBtn");
   const status = document.getElementById("status");
   const canvas = document.getElementById("result");
   const ctx = canvas.getContext("2d", {
     willReadFrequently: true
   });
-  const download = document.getElementById("download");
+  const savePreview = document.getElementById("savePreview");
+  const previewHint = document.getElementById("previewHint");
+
+  let completed = false;
 
   function loadImage(file) {
     return new Promise((resolve, reject) => {
@@ -85,13 +89,15 @@
     }
 
     if (tileFiles.length < 2) {
-      status.textContent =
-        "タイル用の写真を2枚以上選んでください。";
+      status.textContent = "タイル用の写真を2枚以上選んでください。";
       return;
     }
 
     createBtn.disabled = true;
-    download.hidden = true;
+    saveBtn.hidden = true;
+    completed = false;
+    savePreview.hidden = true;
+    previewHint.hidden = true;
 
     try {
       status.textContent = "写真を読み込んでいます…";
@@ -129,8 +135,7 @@
 
       const colors = tiles.map(averageColor);
 
-      status.textContent =
-        "モザイクアートを作成しています…";
+      status.textContent = "モザイクアートを作成しています…";
 
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
@@ -169,11 +174,11 @@
         }
       }
 
-      download.href = canvas.toDataURL("image/png");
-      download.hidden = false;
+      completed = true;
+      saveBtn.hidden = false;
 
       status.textContent =
-        `完成しました！ ${cols}列 × ${rows}行です。保存ボタンを押してください。`;
+        `完成しました！ ${cols}列 × ${rows}行です。`;
 
     } catch (e) {
       status.textContent =
@@ -183,85 +188,70 @@
     }
   });
 
-  
-  // iPhone向け画像保存
-  download.addEventListener("click", async (event) => {
-    event.preventDefault();
-
-    if (!download.href || download.hidden) {
-      status.textContent =
-        "先にモザイクアートを作成してください。";
+  // iPhone向け共有・保存
+  saveBtn.addEventListener("click", () => {
+    if (!completed) {
+      status.textContent = "先にモザイクアートを作成してください。";
       return;
     }
 
     try {
-      const blob = await new Promise((resolve, reject) => {
-        canvas.toBlob((result) => {
-          if (result) resolve(result);
-          else reject(new Error("画像を作成できませんでした。"));
-        }, "image/png");
-      });
+      const dataURL = canvas.toDataURL("image/png");
+      const base64 = dataURL.split(",")[1];
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
 
       const file = new File(
-        [blob],
+        [bytes],
         "mosaic-art.png",
         { type: "image/png" }
       );
 
+      savePreview.src = dataURL;
+      savePreview.hidden = true;
+      previewHint.hidden = true;
+
       if (
+        navigator.share &&
         navigator.canShare &&
-        navigator.canShare({ files: [file] }) &&
-        navigator.share
+        navigator.canShare({ files: [file] })
       ) {
-        await navigator.share({
+        status.textContent = "共有メニューを開いています…";
+
+        navigator.share({
           files: [file],
           title: "モザイクアート"
+        }).then(() => {
+          status.textContent = "共有メニューから保存できます。";
+        }).catch((error) => {
+          if (error.name === "AbortError") {
+            status.textContent = "共有をキャンセルしました。";
+          } else {
+            showPreview(dataURL);
+          }
         });
 
-        status.textContent =
-          "共有メニューから写真に保存してください。";
       } else {
-        const url = URL.createObjectURL(blob);
-        const win = window.open(url, "_blank");
-
-        if (!win) {
-          status.textContent =
-            "画像を開けませんでした。Safariの設定を確認してください。";
-        } else {
-          status.textContent =
-            "画像を開きました。長押しして写真に保存してください。";
-        }
+        showPreview(dataURL);
       }
+
     } catch (e) {
-      if (e.name === "AbortError") {
-        status.textContent = "保存をキャンセルしました。";
-      } else {
-        status.textContent =
-          "保存エラー：" + e.message;
-      }
+      status.textContent = "保存エラー：" + e.message;
     }
   });
-    event.preventDefault();
 
-    if (!download.href || download.hidden) {
-      status.textContent =
-        "先にモザイクアートを作成してください。";
-      return;
-    }
+  function showPreview(dataURL) {
+    savePreview.src = dataURL;
+    savePreview.hidden = false;
+    previewHint.hidden = false;
 
-    const imageWindow = window.open(
-      download.href,
-      "_blank"
-    );
-
-    if (imageWindow) {
-      status.textContent =
-        "画像を別画面で開きました。画像を長押しして「写真に保存」を選んでください。";
-    } else {
-      status.textContent =
-        "新しい画面を開けませんでした。Safariのポップアップ設定を確認してください。";
-    }
-  });
+    status.textContent =
+      "下に表示された画像を長押しして写真に保存してください。";
+  }
 
   clearBtn.addEventListener("click", () => {
     mainInput.value = "";
@@ -270,13 +260,15 @@
     qualityInput.value = "2000";
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
     canvas.width = 800;
     canvas.height = 600;
 
-    download.hidden = true;
-    download.href = "";
+    saveBtn.hidden = true;
+    savePreview.hidden = true;
+    previewHint.hidden = true;
+    savePreview.removeAttribute("src");
 
+    completed = false;
     status.textContent = "入力をリセットしました。";
   });
 })();
