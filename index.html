@@ -111,6 +111,71 @@
       margin-bottom: 5px;
     }
 
+/* 完成サンプルギャラリー */
+.gallery-section {
+  margin-bottom: 14px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.gallery-card {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 12px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.gallery-preview {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  background-size: 18px 18px;
+  margin-bottom: 8px;
+}
+
+.gallery-person {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 8px, #ffffff55 8px 10px),
+    repeating-linear-gradient(90deg, #e6a58d 0 9px, #bd746f 9px 18px);
+}
+
+.gallery-pet {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 8px, #ffffff55 8px 10px),
+    repeating-linear-gradient(90deg, #d8bd8d 0 9px, #8d7657 9px 18px);
+}
+
+.gallery-travel {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 8px, #ffffff55 8px 10px),
+    repeating-linear-gradient(90deg, #8bbac5 0 9px, #e8cf91 9px 18px);
+}
+
+.gallery-memory {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 8px, #ffffff55 8px 10px),
+    repeating-linear-gradient(90deg, #c5a9d5 0 9px, #e7b8b0 9px 18px);
+}
+
+.gallery-card strong {
+  display: block;
+  font-size: 13px;
+  color: #30394d;
+  margin-bottom: 4px;
+}
+
+.gallery-card p {
+  font-size: 12px;
+  color: #586176;
+  line-height: 1.6;
+  margin: 0;
+}
+
   </style>
 </head>
 <body>
